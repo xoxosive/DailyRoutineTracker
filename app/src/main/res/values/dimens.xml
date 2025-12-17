@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 邊距 -->
+    <dimen name="spacing_xs">4dp</dimen>
+    <dimen name="spacing_sm">8dp</dimen>
+    <dimen name="spacing_md">16dp</dimen>
+    <dimen name="spacing_lg">24dp</dimen>
+    <dimen name="spacing_xl">32dp</dimen>
+    
+    <!-- 圓角 -->
+    <dimen name="corner_radius_sm">8dp</dimen>
+    <dimen name="corner_radius_md">12dp</dimen>
+    <dimen name="corner_radius_lg">24dp</dimen>
+    <dimen name="corner_radius_full">50dp</dimen>
+    
+    <!-- 計時器 -->
+    <dimen name="timer_size">280dp</dimen>
+    <dimen name="timer_stroke_width">4dp</dimen>
+    <dimen name="timer_text_size">48sp</dimen>
+    
+    <!-- 文字大小 -->
+    <dimen name="text_size_title">28sp</dimen>
+    <dimen name="text_size_large">20sp</dimen>
+    <dimen name="text_size_medium">16sp</dimen>
+    <dimen name="text_size_small">14sp</dimen>
+    <dimen name="text_size_caption">12sp</dimen>
+    
+    <!-- 按鈕 -->
+    <dimen name="button_height">56dp</dimen>
+    <dimen name="chip_height">40dp</dimen>
+    <dimen name="chip_padding_horizontal">20dp</dimen>
+    
+    <!-- 卡片 -->
+    <dimen name="card_elevation">2dp</dimen>
+    <dimen name="color_bar_width">6dp</dimen>
+    
+    <!-- 底部導航 -->
+    <dimen name="bottom_nav_height">60dp</dimen>
+    <dimen name="bottom_nav_icon_size">24dp</dimen>
+</resources>
