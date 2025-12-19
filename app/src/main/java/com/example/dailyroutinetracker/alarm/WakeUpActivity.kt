@@ -4,6 +4,7 @@ import android.app.KeyguardManager
 import android.content.Context
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.view.WindowManager
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
@@ -17,6 +18,7 @@ class WakeUpActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityWakeUpBinding
     private val viewModel: WakeUpViewModel by viewModels()
+    private var wakeLock: PowerManager.WakeLock? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -46,19 +48,36 @@ class WakeUpActivity : AppCompatActivity() {
 
     /** 設定鎖定畫面顯示 */
     private fun setupLockScreenDisplay() {
+        // 取得 WakeLock 來強制喚醒螢幕（即使在深度睡眠中）
+        val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
+        wakeLock = powerManager.newWakeLock(
+            PowerManager.SCREEN_BRIGHT_WAKE_LOCK or 
+            PowerManager.ACQUIRE_CAUSES_WAKEUP or
+            PowerManager.ON_AFTER_RELEASE,
+            "DailyRoutineTracker::WakeUpAlarm"
+        )
+        wakeLock?.acquire(10 * 60 * 1000L) // 10分鐘超時，防止意外一直持有
+        
+        // 設定 Window 屬性以在鎖屏上顯示
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            // Android 8.1 (API 27) 及以上
             setShowWhenLocked(true)
             setTurnScreenOn(true)
+            
+            // 保持螢幕開啟
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         } else {
+            // Android 8.0 及以下使用舊的 flags
             @Suppress("DEPRECATION")
             window.addFlags(
-                    WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
-                            WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or
-                            WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+                WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD or
+                WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or
+                WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
             )
         }
 
-        // 請求解除鍵盤鎖
+        // 請求解除鍵盤鎖（Android 8.0+）
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val keyguardManager = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
             keyguardManager.requestDismissKeyguard(this, null)
@@ -82,6 +101,12 @@ class WakeUpActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        // 釋放 WakeLock 避免電池消耗
+        wakeLock?.let {
+            if (it.isHeld) {
+                it.release()
+            }
+        }
         super.onDestroy()
         // ViewModel 會自動清理資源
     }

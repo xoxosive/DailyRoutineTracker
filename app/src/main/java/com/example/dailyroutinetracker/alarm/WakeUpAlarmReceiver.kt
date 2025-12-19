@@ -1,15 +1,10 @@
 package com.example.dailyroutinetracker.alarm
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.media.AudioAttributes
-import android.media.RingtoneManager
-import android.os.Build
+import android.os.PowerManager
 import android.util.Log
-import androidx.core.app.NotificationCompat
 import com.example.dailyroutinetracker.data.ActivityLog
 import com.example.dailyroutinetracker.data.AppDatabase
 import kotlinx.coroutines.CoroutineScope
@@ -21,8 +16,6 @@ class WakeUpAlarmReceiver : BroadcastReceiver() {
 
     companion object {
         private const val TAG = "WakeUpAlarmReceiver"
-        const val CHANNEL_ID = "WAKE_UP_ALARM_CHANNEL"
-        const val NOTIFICATION_ID = 2001
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -34,10 +27,7 @@ class WakeUpAlarmReceiver : BroadcastReceiver() {
             // 記錄睡眠時間
             recordSleepTime(context)
 
-            // 創建通知渠道
-            createNotificationChannel(context)
-
-            // 啟動全螢幕鬧鐘介面
+            // 直接啟動全螢幕鬧鐘介面（使用 WakeLock 確保螢幕喚醒）
             launchWakeUpActivity(context)
 
             Log.d(TAG, "鬧鐘處理完成")
@@ -90,67 +80,36 @@ class WakeUpAlarmReceiver : BroadcastReceiver() {
         }
     }
 
-    /** 啟動全螢幕鬧鐘關閉介面 */
+    /** 直接啟動全螢幕鬧鐘介面，使用 WakeLock 確保即使螢幕關閉也能喚醒 */
     private fun launchWakeUpActivity(context: Context) {
-        // 直接啟動全螢幕鬧鐘介面
-        val fullScreenIntent =
-                Intent(context, WakeUpActivity::class.java).apply {
-                    flags =
-                            Intent.FLAG_ACTIVITY_NEW_TASK or
-                                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                                    Intent.FLAG_ACTIVITY_SINGLE_TOP
-                }
+        // 先取得 WakeLock 以確保 CPU 保持運行並喚醒螢幕
+        val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
 
-        // 立即啟動 Activity
-        context.startActivity(fullScreenIntent)
-        Log.d(TAG, "已啟動 WakeUpActivity")
+        @Suppress("DEPRECATION")
+        val wakeLock =
+                powerManager.newWakeLock(
+                        PowerManager.SCREEN_BRIGHT_WAKE_LOCK or
+                                PowerManager.ACQUIRE_CAUSES_WAKEUP or
+                                PowerManager.ON_AFTER_RELEASE,
+                        "DailyRoutineTracker::AlarmReceiverWakeLock"
+                )
 
-        // 同時顯示簡單通知作為備用
-        showSimpleNotification(context)
-    }
+        // 取得 WakeLock，最多持有 5 秒（足夠 Activity 啟動）
+        wakeLock.acquire(5000L)
 
-    /** 顯示簡單通知作為備用 */
-    private fun showSimpleNotification(context: Context) {
-        val notification =
-                NotificationCompat.Builder(context, CHANNEL_ID)
-                        .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-                        .setContentTitle("起床鬧鐘")
-                        .setContentText("點擊返回鬧鐘")
-                        .setPriority(NotificationCompat.PRIORITY_HIGH)
-                        .setCategory(NotificationCompat.CATEGORY_ALARM)
-                        .setAutoCancel(true)
-                        .build()
+        try {
+            val wakeUpIntent =
+                    Intent(context, WakeUpActivity::class.java).apply {
+                        flags =
+                                Intent.FLAG_ACTIVITY_NEW_TASK or
+                                        Intent.FLAG_ACTIVITY_CLEAR_TASK or
+                                        Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
+                    }
 
-        val notificationManager =
-                context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        notificationManager.notify(NOTIFICATION_ID, notification)
-    }
-
-    /** 建立通知渠道 */
-    private fun createNotificationChannel(context: Context) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel =
-                    NotificationChannel(CHANNEL_ID, "起床鬧鐘", NotificationManager.IMPORTANCE_HIGH)
-                            .apply {
-                                description = "用於顯示起床鬧鐘通知"
-                                val audioAttributes =
-                                        AudioAttributes.Builder()
-                                                .setUsage(AudioAttributes.USAGE_ALARM)
-                                                .setContentType(
-                                                        AudioAttributes.CONTENT_TYPE_SONIFICATION
-                                                )
-                                                .build()
-                                setSound(
-                                        RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
-                                        audioAttributes
-                                )
-                                enableVibration(true)
-                                vibrationPattern = longArrayOf(0, 1000, 500, 1000)
-                            }
-
-            val notificationManager =
-                    context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            notificationManager.createNotificationChannel(channel)
+            context.startActivity(wakeUpIntent)
+            Log.d(TAG, "已直接啟動 WakeUpActivity（使用 WakeLock 喚醒螢幕）")
+        } finally {
+            // WakeLock 會在 5 秒後自動釋放，或由 Activity 的 WakeLock 接管
         }
     }
 }

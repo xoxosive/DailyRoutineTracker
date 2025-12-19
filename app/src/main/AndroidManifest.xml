@@ -53,11 +53,17 @@
             android:excludeFromRecents="true"
             android:theme="@style/Theme.DailyRoutineTracker" />
         
+        <activity
+            android:name=".AlarmActivity"
+            android:exported="false"
+            android:showOnLockScreen="true" android:turnScreenOn="true">    </activity>
+        
         <!-- 新的鬧鐘接收器 -->
         <receiver
             android:name=".alarm.WakeUpAlarmReceiver"
             android:exported="false" />
-            
+        
+        <receiver android:name=".AlarmReceiver" />
     </application>
 
 </manifest>
